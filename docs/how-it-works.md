@@ -129,7 +129,7 @@ Time and time zone, battery and charging, Wi-Fi and mobile network with the arro
 * Films are encoded by the phone's chip (`drivers/video/omx.cc`, MediaCodec), sound comes from AAudio's microphone. HDR films are ordinary pictures placed in HLG (BT.2408), not more light. HarmonyOS gives the times of the pictures in nanoseconds from the start of the film; taken for microseconds they made the encoder spend 220 instead of 34 Mbit/s.
 
 ## What is not real
-* **Security chip**: software (`chip/`). The attestation is signed by our own CA, "msh software attestation (not a Huawei device)". Its secrets are in `root/dev/msh_tee`; whoever can read the app's files can read them.
+* **Security chip**: software (`chip/`). The attestation is signed by our own CA, "msh software attestation (not a Huawei device)". Its secrets are in `root/dev/msh_tee`; whoever can read the app's files can read them. Until 7.0.0.107 HarmonyOS asks a driver about PINs (`user_auth_host`); from 7.0.0.130 on its service `useriam` asks the chip's program directly, through `libteec.so`. Both reach the same engine: `chip/teec.c` passes the service's requests on to `chip/user_auth_tee.cpp`.
 * **AppGallery** asks the security chip for a certificate that Huawei puts into its own devices. There is none here, so its downloads fail ([details](appgallery.md)); signing in with a HUAWEI ID and Cloud work.
 * **Checks on files** (fs-verity, code signatures, labels) are answered, not enforced.
 * **SIM**: the numbers of the card (IMSI, ICCID) are made up, zeros behind the operator's code. Calls and SMS do not work.
