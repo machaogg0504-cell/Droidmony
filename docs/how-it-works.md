@@ -18,7 +18,7 @@ The method is the one iDroid (github.com/tiann/iDroid) made known for Android on
 | Screen, touch, sound, video | `drivers/`, `native/`, `protocol/` | HarmonyOS' allocator, composer, sound and codec drivers are ours and talk to the app: pictures are handed to Android's compositor without a copy, sound goes to AAudio, video is decoded by MediaCodec |
 | GPU | `drivers/vulkan/icd.cc`, `drivers/mesa/` | Mesa's Turnip on `/dev/kgsl-3d0`, behind a front that adds what HarmonyOS asks of a Vulkan driver |
 
-**Protection of the phone:** programs of HarmonyOS can signal only processes of this runtime; nothing is written to the real `/proc/sys` or `/sys`; `reboot` only ends or restarts HarmonyOS, mounts are kept per process inside the runtime, namespaces do nothing.
+**Protection of the phone:** programs of HarmonyOS can signal only processes of this runtime; nothing is written to the real `/proc/sys` or `/sys`; `reboot` only ends or restarts HarmonyOS, mounts are kept per process inside the runtime, namespaces do nothing. `madvise` is called from a page that belongs to no file (`runtime/sys.cc`): Android kernels from before autumn 2025 crash, and restart the phone, when a library's last pages are given back by code from a file whose path is longer than 63 letters, as all in a container are. HarmonyOS 7.0.0.130 does that at its start.
 
 **Permissions the app asks for:** INTERNET, ACCESS_NETWORK_STATE, ACCESS_WIFI_STATE, READ_BASIC_PHONE_STATE, camera and microphone when they are used, and location, without which Android does not tell the name of the Wi-Fi. If location is refused, the network is shown under a stand-in name.
 
