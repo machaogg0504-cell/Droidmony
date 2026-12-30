@@ -68,6 +68,9 @@ class Tests {
         assertEquals(315, Panel.pcDpi(2400, 315, "auto")); assertEquals(263, Panel.pcDpi(2400, 315, "1460")); assertEquals(457, Panel.pcDpi(2400, 315, "840"))
         assertEquals(listOf("auto", "auto", "720", "500"), listOf("600", "auto", "720", "500").map { Panel.pcChoice(1080, 422, it) })
         assertEquals(listOf("600", "auto", "980"), listOf("600", "auto", "980").map { Panel.pcChoice(2400, 315, it) }) // 600 is a size of its own there
+        // Tablet caps default logical height at 800 dp (2120x3000 @ 305 ppi -> 424 dpi instead of 303)
+        assertEquals(800, Panel.pcBaseSize(2120, 305, tablet = true)); assertEquals(listOf("640", "auto", "960", "1120"), Panel.pcSizes(2120, 305, tablet = true))
+        assertEquals(424, Panel.pcDpi(2120, 305, "auto", tablet = true)); assertEquals("auto", Panel.pcChoice(2120, 305, "800", tablet = true))
     }
 
     @Test fun settingsKeepWhatTheyDoNotKnow() { val s = Settings("a=1\nstart.auto=1\n#x=2\nb = c=d \n"); assertEquals("c=d", s["b"]); assertTrue(s.on(Settings.AUTOSTART)); s[Settings.AUTOSTART] = "0"; assertEquals("a=1\nb=c=d\n", s.toString()); s["a"] = "x\ny"; assertEquals("xy", s["a"]) }
@@ -84,7 +87,7 @@ class Tests {
         val l = Release.newer("[${one("v0.1.1")},${one("v0.2.0")},${one("v0.1.0")},${one("v0.3.0", ",\"draft\":true")},${one("v0.4.0", ",\"prerelease\":true")},${one("v0.5.0", page = "https://example.com/")},${one("nightly")}]", v("0.1.0 (1)")); assertEquals(listOf("0.2.0", "0.1.1"), l.map { "${it.version}" }); assertEquals(11364786L, l[0].size); assertEquals("$s/releases/download/v0.2.0/a.apk", l[0].apk)
         assertTrue(Release.newer("[]", v("0.1.0")).isEmpty()); assertFailsWith<IllegalArgumentException> { Release.newer("{\"message\":\"rate limit\"}", v("0.1.0")) } }
     @Test fun changed() { val l = Changed.between(mapOf("a" to "1", "b" to "1", "c" to "1"), mapOf("a" to "1", "b" to "2", "d" to "1")); assertEquals("~ b\n- c\n+ d\n", Changed.write(l)); assertEquals(Changed.write(l), Changed.write(Changed.read(Changed.write(l))))
-        for ((p, a) in listOf("vendor/lib64/passthrough/vulkan.tu.so" to Changed.Area.GPU, "chip_prod/etc/init/CameraDaemon.cfg" to Changed.Area.CAMERA, "recovery/lib64/libmsh_recovery.so" to Changed.Area.RECOVERY, "system/etc/init/teecd.cfg" to Changed.Area.SECURITY, "vendor/bin/hdfload" to Changed.Area.START, "vendor/lib64/libmsh_ril.z.so" to Changed.Area.SIM, "vendor/etc/audio/audio_policy_config.xml" to Changed.Area.SOUND)) assertEquals(a, Changed.Area.of(p), p) }
+        for ((p, a) in listOf("vendor/lib64/passthrough/vulkan.tu.so" to Changed.Area.GPU, "chip_prod/etc/init/CameraDaemon.cfg" to Changed.Area.CAMERA, "recovery/lib64/libmsh_recovery.so" to Changed.Area.RECOVERY, "system/etc/init/teecd.cfg" to Changed.Area.SECURITY, "vendor/bin/hdfload" to Changed.Area.START, "vendor/lib64/libmsh_ril.z.so" to Changed.Area.SIM, "vendor/etc/audio/audio_policy_config.xml" to Changed.Area.SOUND, "chip_prod/etc/audio/audio_policy_config.xml" to Changed.Area.SOUND)) assertEquals(a, Changed.Area.of(p), p) }
     private fun begins(vararg n: String) = n.joinToString("") { "<6>[pid=1][Init][INFO][init_common_service.c:7]ServiceStart started info $it(pid 7 uid 0)" }
     private fun ends(n: String, how: String) = "<4>[pid=1][Init][WARNING][init_signal_handler.c:63]Child process $n(pid 5313) exit with $how\n"
     private fun waits(vararg n: String) = n.joinToString("") { "<6>[pid=1][Init][INFO][boot_detector_init.cpp:235]bootfail ServiceLaunch name: bootevent.$it[bootfail]bootfail StartTimer serviceName x, paramName x" }

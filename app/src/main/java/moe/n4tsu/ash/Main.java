@@ -315,7 +315,7 @@ public class Main extends Activity implements SurfaceHolder.Callback, View.OnTou
       cutout = Panel.Companion.cutout(conf.get(droidmony.Settings.CUTOUT), w, top, path);
     }
     android.util.DisplayMetrics dm = getResources().getDisplayMetrics(); int ppi = Panel.Companion.physicalPpi(dm.xdpi, dm.ydpi, dm.densityDpi);
-    String s = new String(java.nio.file.Files.readAllBytes(o.toPath())); s = s.replaceFirst("<dpi>\\d+</dpi>", "<dpi>" + (pc ? Panel.Companion.pcDpi(Math.min(width, height), ppi, conf.get("pc.size")) : Math.max(80, Math.min(640, Math.round(w * 160f / 360)))) + "</dpi>");
+    String s = new String(java.nio.file.Files.readAllBytes(o.toPath())); s = s.replaceFirst("<dpi>\\d+</dpi>", "<dpi>" + (pc ? Panel.Companion.pcDpi(Math.min(width, height), ppi, conf.get("pc.size"), !conf.getPc()) : Math.max(80, Math.min(640, Math.round(w * 160f / 360)))) + "</dpi>");
     s = Panel.Companion.applyCutout(s, cutout); java.nio.file.Files.write(f.toPath(), s.getBytes());
     // the mouse: HarmonyOS makes its steps longer on a finer and on a larger screen; with this number one step is one dot
     f = new File(root, "system/etc/multimodalinput/pointer_motion_acceleration_config.json"); if (f.exists()) put(f, Store.read(f).replaceAll("\"standard_ppi\": [0-9.]+", String.format(Locale.ROOT, "\"standard_ppi\": %.4f", droidmony.Mouse.INSTANCE.standard(panelW, panelH, pc ? ppi : dm.densityDpi))));
