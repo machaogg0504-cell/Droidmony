@@ -12,7 +12,7 @@ import java.util.*;
 /** Starts HarmonyOS' init in the runtime (libmsh.so, an ordinary program in the app's library folder) and shows its screen (libscreen.so). */
 public class Main extends Activity implements SurfaceHolder.Callback, View.OnTouchListener {
   static { System.loadLibrary("screen"); System.loadLibrary("cam"); }
-  static native int listen(long magic); static native void surface(Object surface, int w, int h, int hz, int dpi, int panelW, int panelH, int rotation); static native long frames(); static native int asleep(); static native int brightness(); static native void cameras(String look); static native void forget(); static native void lies(int degrees); static native long hold(boolean asleep); static native void shot(long held, int[] to, int w, int h); static native long pulse(); static native void unseen(boolean on); static native int vibNext(int[] out, int cap); static native void senCatalog(int[] types, float[] ranges, float[] res, float[] powers, int[] minUs, int[] maxUs, int count); static native int senNext(int[] out); static native void senEvent(int type, long ts, int acc, float v0, float v1, float v2, float v3, int count); static native int wifiNext(byte[] out, int cap); static native void wifiDone(int id, int res);
+  static native int listen(long magic); static native void surface(Object surface, int w, int h, int hz, int dpi, int panelW, int panelH, int rotation); static native long frames(); static native int asleep(); static native int brightness(); static native void cameras(String look); static native void forget(); static native void lies(int degrees, boolean tablet); static native long hold(boolean asleep); static native void shot(long held, int[] to, int w, int h); static native long pulse(); static native void unseen(boolean on); static native int vibNext(int[] out, int cap); static native void senCatalog(int[] types, float[] ranges, float[] res, float[] powers, int[] minUs, int[] maxUs, int count); static native int senNext(int[] out); static native void senEvent(int type, long ts, int acc, float v0, float v1, float v2, float v3, int count); static native int wifiNext(byte[] out, int cap); static native void wifiDone(int id, int res);
   static android.content.Context appCtx;
   static int torch(int cam, float level) {
     try {
@@ -41,7 +41,7 @@ public class Main extends Activity implements SurfaceHolder.Callback, View.OnTou
     } catch (Exception e) { android.util.Log.w("msh", "torch: " + e); return -5; }
   }
   static java.lang.Process helper, init; TextView text; final Handler h = new Handler(Looper.getMainLooper()); File base, root; String rt;
-  boolean pc; int width, height; final java.util.concurrent.CountDownLatch sized = new java.util.concurrent.CountDownLatch(1); // the computer's HarmonyOS: lies on its side, and the size of its screen is known once the window has turned
+  boolean pc /* or a tablet */; int width, height; final java.util.concurrent.CountDownLatch sized = new java.util.concurrent.CountDownLatch(1); // the computer's HarmonyOS: lies on its side, and the size of its screen is known once the window has turned
   String id; volatile droidmony.Settings conf; long confAt; // which device this is, and what the user chose for it in Droidmony's pages
   Monitor monitor; Overlay overlay;
   protected void onNewIntent(android.content.Intent i) { super.onNewIntent(i); if (i.getBooleanExtra("stop", false)) off(); if (i.getBooleanExtra("menu", false)) menu = true; int k = i.getIntExtra("key", 0); if (k > 0) key(k); if (i.getBooleanExtra("keys", false) && touch != null && frames() > 0) { soft.show(!soft.getShown()); devices(); } }
@@ -100,7 +100,7 @@ public class Main extends Activity implements SurfaceHolder.Callback, View.OnTou
   public void onCreate(Bundle b) { super.onCreate(b); appCtx = getApplicationContext(); id = getIntent().getStringExtra("device"); if (id == null || !droidmony.Fleet.INSTANCE.valid(id)) id = Store.last(this); confAt = Store.confFile(this, id).lastModified(); conf = Store.conf(this, id); if (getIntent().getBooleanExtra("stop", false)) { left(true); finishAndRemoveTask(); return; } menu = getIntent().getBooleanExtra("menu", false);
     // Android's way back would end the app and HarmonyOS with it: it goes to HarmonyOS
     if (android.os.Build.VERSION.SDK_INT >= 33) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, () -> { if (refused) finishAndRemoveTask(); else if (report.back()) { } else if (rec == null || !rec.back()) key(158); });
-    pc = conf.getPc(); if (pc) setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE); FrameLayout f = new FrameLayout(this);
+    pc = conf.getLies(); if (pc) setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE); FrameLayout f = new FrameLayout(this);
     if (pc) f.setBackgroundColor(0xff000000); if (pc && !conf.on("pc.full")) { f.setOnApplyWindowInsetsListener((x, i) -> { android.graphics.Insets c = i.getInsets(WindowInsets.Type.displayCutout()); x.setPadding(c.left, c.top, c.right, c.bottom); return i; }); } // the user wants nothing under the camera hole; else the whole screen is used
     SurfaceView v = view = new SurfaceView(this) {
       // before the picture goes small its size stays fixed (pip()), but it has to follow the window: turned, or beside another app
@@ -119,7 +119,7 @@ public class Main extends Activity implements SurfaceHolder.Callback, View.OnTou
       if (getDisplay().getDisplayId() == Display.DEFAULT_DISPLAY) orientation = new OrientationEventListener(this) {
         public void onOrientationChanged(int degrees) { int r = Panel.Companion.posture(degrees); if (r >= 0) posture((r + natural) % 4); }
       };
-    }
+    } else posture(3); // a tablet's HarmonyOS counts from the upright picture: this is the one that lies on its side, as the window does
     // the name of the Wi-Fi network is a location matter for Android: asked for once, and without it the network has a made-up name
     Store.colours(this, conf); cameras(new File(getFilesDir(), "camera.look").getPath()); ArrayList<String> want = new ArrayList<>(); // where one is refused, HarmonyOS does without it
     if (checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) != android.content.pm.PackageManager.PERMISSION_GRANTED && !getPreferences(0).getBoolean("asked", false)) { want.add(android.Manifest.permission.ACCESS_FINE_LOCATION); want.add(android.Manifest.permission.ACCESS_COARSE_LOCATION); }
@@ -166,7 +166,7 @@ public class Main extends Activity implements SurfaceHolder.Callback, View.OnTou
     public void onDisplayRemoved(int id) { }
     public void onDisplayChanged(int id) {
       if (getDisplay().getDisplayId() != id || panel == null) return;
-      if (pc) lies(getDisplay().getRotation() * 90);
+      if (pc) lies(getDisplay().getRotation() * 90, !conf.getPc());
       else if (panel.getRotation() != rotation()) view.postOnAnimation(() -> view.post(() -> {
         // Give surfaceChanged first chance to supply the new size.
         if (now == Main.this && seen && whose == 1 && panel.getRotation() != rotation() && view.getHolder().getSurface().isValid()) surfaceChanged(view.getHolder(), 0, width, height);
@@ -188,7 +188,7 @@ public class Main extends Activity implements SurfaceHolder.Callback, View.OnTou
   public void surfaceChanged(SurfaceHolder holder, int format, int w, int h) {
     if (w <= 0 || h <= 0 || pc && w < h) return;
     int r = rotation();
-    if (pc) lies(getDisplay().getRotation() * 90);
+    if (pc) lies(getDisplay().getRotation() * 90, !conf.getPc());
     else if (pose < 0 || panel != null && panel.getRotation() != r) posture(r);
     synchronized (turnOf) {
       if (pc && panelW == 0) { panelW = w; panelH = h; }

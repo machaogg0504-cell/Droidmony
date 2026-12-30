@@ -107,6 +107,8 @@ class Tests {
     }
     @Test fun parameters() { val g = "const.hds.immersive_material_level = 1\n"; assertEquals("const.hds.immersive_material_level=0\nconst.a=2\n", Identity.first(g, Settings(), listOf("const.a" to "2", "persist.b" to "3"))); assertEquals("", Identity.first(g, Settings("glass=firmware\n"))); assertEquals("", Identity.first("", Settings()))
         assertEquals("const.product.name=My Phone\nconst.product.marketname=My Phone\nconst.product.model=ABC-1\n", Identity.first("", Settings("device.name=My Phone\ndevice.model=ABC-1\n"))) }
+    @Test fun tablet() { val t = Settings("kind=tablet\n"); assertTrue(t.lies); assertFalse(t.pc); assertTrue(Settings("kind=pc\n").lies); assertFalse(Settings().lies)
+        t[Settings.NET] = "mobile"; assertEquals(Link.CABLE, Link.mode(t, 2)) }
     @Test fun variant() { val all = mapOf("B-AL80" to "const.product.name=HUAWEI X+\n", "B-AL00" to "a=b\n", "B-AL10" to "const.product.name=HUAWEI X+\n"); fun of(t: String) = Identity.variant(all, Settings(t))
         assertEquals("B-AL10", of("firmware.model=X+\n")); assertEquals("B-AL00", of("firmware.model=X\n")); assertEquals("B-AL80", of("firmware.model=X+\ndevice.model=B-AL80\n")); assertEquals("B-AL10", of("firmware.model=X+\ndevice.model=Z\n")); assertEquals("", Identity.variant(emptyMap(), Settings())) }
     @Test fun cmdline() { assertEquals("a=b mode=c ohos.boot.sn=0 quiet\n", Identity.cmdline("a=b ohos.boot.sn=7  mode=c\n", Settings())); assertEquals("a=b ohos.boot.msh_zone=Asia/Tokyo ohos.boot.sn=0 quiet\n", Identity.cmdline("a=b ohos.boot.msh_zone=UTC", Settings(), "Asia/Tokyo"))

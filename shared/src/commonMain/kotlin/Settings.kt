@@ -24,10 +24,14 @@ class Settings(text: String = "") {
 
     /** The computer's HarmonyOS lies on its side and has a desktop with windows. */
     val pc get() = get(KIND) == "pc"
+    /** So does a tablet's, without the windows. Neither has a place for a SIM card. */
+    val lies get() = pc || get(KIND) == "tablet"
     override fun toString() = map.entries.joinToString("") { "${it.key}=${it.value}\n" }
 
     companion object {
-        const val NAME = "name"; const val KIND = "kind"
+        const val NAME = "name"
+        /** "phone", "tablet" or "pc" */
+        const val KIND = "kind"
         /** The folder whose system files this device uses; empty: its own. */
         const val BASE = "base"
         const val AWAKE = "screen.awake"; const val CAMERA = "camera.on"; const val MIC = "mic.on"; const val LOOK = "camera.look"; const val STRENGTH = "camera.strength"

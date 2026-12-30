@@ -38,15 +38,22 @@ class UpgradeTest {
         val sdk = "system/lib64/platformsdk"; val agent = "$sdk/libmotion_agent.z.so"; val driver = "$sdk/libmsh_rotation.z.so"
         val manager = "$sdk/libscreen_session_manager.z.so"; val original = "before\u0000/$agent\u0000after"
         val withRotation = archive("rotation", files = arrayOf("phone/$driver" to "motion"))
-        for (kind in listOf("phone", "pc")) {
+        for (kind in listOf("phone", "tablet", "pc")) {
             val c = firmware(kind); c.put("root/$agent", "other sensors"); c.put("root/$manager", original)
             Firmware.adjust(c, kind, old)
             Firmware.overlay(c, kind, null, false, mine = withRotation)
             assertEquals("other sensors", c.text("root/$agent"))
-            assertEquals(if (kind == "phone") original.replace(agent, driver) else original, c.text("root/$manager"))
+            assertEquals(if (kind != "pc") original.replace(agent, driver) else original, c.text("root/$manager"))
             Firmware.overlay(c, kind, null, false, mine = old)
             assertEquals(original, c.text("root/$manager")); assertNull(c.text("root/$driver"))
         }
+    }
+
+    @Test fun tablet() {
+        fun of(name: String, type: String): String { val r = File(d, "kind-$name"); r.put("sys_prod/etc/param/hw_defaults.para", "const.a=1\nconst.product.devicetype=$type\n"); r.put("system/etc/param/ohos.para", "const.product.devicetype=default\n"); return Firmware.kind(r) }
+        assertEquals(listOf("tablet", "phone", "pc", "phone"), listOf(of("t", "tablet"), of("p", "phone"), of("c", "2in1"), of("x", "tv")))
+        val mine = archive("tablet", files = arrayOf("phone/vendor/etc/one" to "for a phone", "pc/vendor/etc/two" to "for a computer"))
+        val c = firmware("tablet"); Firmware.adjust(c, "tablet", mine); assertEquals("for a phone", c.text("root/vendor/etc/one")); assertNull(c.text("root/vendor/etc/two"))
     }
 
     /** Broken off after any number of bytes of the archive, the next start gets it right. */
